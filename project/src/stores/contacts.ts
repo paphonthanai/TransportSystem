@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref } from 'vue'
 import { contactRepository, sanitizeContact } from '@/repositories/contactRepository'
 
@@ -27,16 +28,17 @@ export const useContactStore = defineStore('contacts', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function fetchContacts() {
-    loading.value = true
-    error.value = null
-    try {
-      contacts.value = await contactRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลผู้ติดต่อจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchContacts() {
+    return startLiveCollection({
+      subscribe: contactRepository.subscribe,
+      apply: (list) => {
+        contacts.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลผู้ติดต่อจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchContacts())
@@ -65,7 +67,7 @@ export const useContactStore = defineStore('contacts', () => {
     const now = new Date().toISOString()
     const clean = sanitizeContact({ ...data, createdAt: now, updatedAt: now })
     const id = await contactRepository.create(clean)
-    contacts.value.unshift({ ...clean, id })
+    upsertFirst(contacts.value, { ...clean, id })
   }
 
   async function updateContact(id: string, data: ContactInput) {

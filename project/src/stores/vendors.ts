@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref } from 'vue'
 import { vendorRepository, sanitizeVendor } from '@/repositories/vendorRepository'
 
@@ -16,16 +17,17 @@ export const useVendorStore = defineStore('vendors', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function fetchVendors() {
-    loading.value = true
-    error.value = null
-    try {
-      vendors.value = await vendorRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลผู้จำหน่ายจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchVendors() {
+    return startLiveCollection({
+      subscribe: vendorRepository.subscribe,
+      apply: (list) => {
+        vendors.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลผู้จำหน่ายจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchVendors())
@@ -33,7 +35,7 @@ export const useVendorStore = defineStore('vendors', () => {
   async function createVendor(data: Omit<VendorRecord, 'id'>) {
     const clean = sanitizeVendor(data)
     const id = await vendorRepository.create(clean)
-    vendors.value.unshift({ ...clean, id })
+    upsertFirst(vendors.value, { ...clean, id })
   }
 
   return { vendors, loading, error, createVendor }

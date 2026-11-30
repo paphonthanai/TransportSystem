@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { UserProfile } from '@/stores/users'
 
@@ -24,6 +24,11 @@ export const userRepository = {
   async getAll(): Promise<UserProfile[]> {
     const snapshot = await getDocs(collection(db, COLLECTION))
     return snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<UserProfile, 'id'>) }))
+  },
+
+  /** realtime — store ใช้ตัวนี้แทน getAll(): snapshot แรกมาจากแคชในเครื่องทันที แล้วอัปเดตเองเมื่อเครื่องอื่นแก้ไข (ดู utils/liveCollection.ts) */
+  subscribe(onData: (list: UserProfile[]) => void, onError: (err: any) => void) {
+    return onSnapshot(collection(db, COLLECTION), (snapshot) => onData(snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<UserProfile, 'id'>) }))), onError)
   },
 
   async get(uid: string): Promise<UserProfile | null> {

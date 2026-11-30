@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref } from 'vue'
 import { customerRepository, sanitizeCustomer } from '@/repositories/customerRepository'
 
@@ -42,16 +43,17 @@ export const useCustomerStore = defineStore('customers', () => {
 
   /** ไม่ auto-reseed ข้อมูลตัวอย่าง (mock) เข้า Firestore อีกต่อไป — ถ้า collection ว่าง แปลว่าว่างจริง (ล้าง mock
    *  data ทิ้งโดยตั้งใจ) ไม่ใช่ "ยังไม่เคย migrate" ต้องให้ผู้ใช้กรอกลูกค้าจริงเองผ่านหน้า สมุดรายชื่อ > ลูกค้า/คู่ค้า */
-  async function fetchCustomers() {
-    loading.value = true
-    error.value = null
-    try {
-      customers.value = await customerRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลลูกค้าจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchCustomers() {
+    return startLiveCollection({
+      subscribe: customerRepository.subscribe,
+      apply: (list) => {
+        customers.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลลูกค้าจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchCustomers())
@@ -107,7 +109,7 @@ export const useCustomerStore = defineStore('customers', () => {
   async function createCustomer(data: Omit<CustomerRecord, 'id'>) {
     const clean = sanitizeCustomer(data)
     const id = await customerRepository.create(clean)
-    customers.value.unshift({ ...clean, id })
+    upsertFirst(customers.value, { ...clean, id })
   }
 
   async function updateCustomer(id: string, data: Omit<CustomerRecord, 'id'>) {

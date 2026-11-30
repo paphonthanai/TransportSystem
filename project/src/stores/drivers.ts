@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref } from 'vue'
 import { driverRepository, sanitizeDriver } from '@/repositories/driverRepository'
 import { driverAuthRepository } from '@/repositories/driverAuthRepository'
@@ -58,16 +59,17 @@ export const useDriversStore = defineStore('drivers', () => {
 
   /** ไม่ auto-reseed ข้อมูลตัวอย่าง (mock) เข้า Firestore อีกต่อไป — ถ้า collection ว่าง แปลว่าว่างจริง (ล้าง mock
    *  data ทิ้งโดยตั้งใจ) ไม่ใช่ "ยังไม่เคย migrate" ต้องให้ผู้ใช้กรอกคนขับจริงเองผ่านหน้า สมุดรายชื่อ > พนักงานขับรถ */
-  async function fetchDrivers() {
-    loading.value = true
-    error.value = null
-    try {
-      drivers.value = await driverRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลคนขับจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchDrivers() {
+    return startLiveCollection({
+      subscribe: driverRepository.subscribe,
+      apply: (list) => {
+        drivers.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลคนขับจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchDrivers())
@@ -77,7 +79,7 @@ export const useDriversStore = defineStore('drivers', () => {
   async function createDriver(data: Omit<DriverRecord, 'id'>) {
     const clean = sanitizeDriver(data)
     const id = await driverRepository.create(clean)
-    drivers.value.unshift({ ...clean, id })
+    upsertFirst(drivers.value, { ...clean, id })
   }
 
   async function updateDriver(id: string, data: Omit<DriverRecord, 'id'>) {

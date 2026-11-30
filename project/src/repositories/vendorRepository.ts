@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, updateDoc } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { VendorRecord } from '@/stores/vendors'
 
@@ -17,6 +17,11 @@ export const vendorRepository = {
   async getAll(): Promise<VendorRecord[]> {
     const snapshot = await getDocs(collection(db, COLLECTION))
     return snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VendorRecord, 'id'>) }))
+  },
+
+  /** realtime — store ใช้ตัวนี้แทน getAll(): snapshot แรกมาจากแคชในเครื่องทันที แล้วอัปเดตเองเมื่อเครื่องอื่นแก้ไข (ดู utils/liveCollection.ts) */
+  subscribe(onData: (list: VendorRecord[]) => void, onError: (err: any) => void) {
+    return onSnapshot(collection(db, COLLECTION), (snapshot) => onData(snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VendorRecord, 'id'>) }))), onError)
   },
 
   async create(data: Omit<VendorRecord, 'id'>): Promise<string> {

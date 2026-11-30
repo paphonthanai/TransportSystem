@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref } from 'vue'
 import { staffRepository, sanitizeStaff } from '@/repositories/staffRepository'
 
@@ -42,16 +43,17 @@ export const useStaffStore = defineStore('staff', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function fetchStaff() {
-    loading.value = true
-    error.value = null
-    try {
-      staffList.value = await staffRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลเสมียนจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchStaff() {
+    return startLiveCollection({
+      subscribe: staffRepository.subscribe,
+      apply: (list) => {
+        staffList.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลเสมียนจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchStaff())
@@ -61,7 +63,7 @@ export const useStaffStore = defineStore('staff', () => {
   async function createStaff(data: Omit<StaffRecord, 'id'>) {
     const clean = sanitizeStaff(data)
     const id = await staffRepository.create(clean)
-    staffList.value.unshift({ ...clean, id })
+    upsertFirst(staffList.value, { ...clean, id })
   }
 
   async function updateStaff(id: string, data: Omit<StaffRecord, 'id'>) {

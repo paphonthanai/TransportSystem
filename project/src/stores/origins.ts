@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref, computed } from 'vue'
 import { originRepository } from '@/repositories/originRepository'
 import type { PickupOrigin } from '@/types'
@@ -9,16 +10,17 @@ export const useOriginsStore = defineStore('origins', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function fetchOrigins() {
-    loading.value = true
-    error.value = null
-    try {
-      origins.value = await originRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลต้นทาง/จุดรับสินค้าจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchOrigins() {
+    return startLiveCollection({
+      subscribe: originRepository.subscribe,
+      apply: (list) => {
+        origins.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลต้นทาง/จุดรับสินค้าจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchOrigins())
@@ -28,7 +30,7 @@ export const useOriginsStore = defineStore('origins', () => {
   async function addOrigin(data: Omit<PickupOrigin, 'id'>) {
     const id = await originRepository.create(data)
     const origin: PickupOrigin = { ...data, id }
-    origins.value.unshift(origin)
+    upsertFirst(origins.value, origin)
     return origin
   }
 

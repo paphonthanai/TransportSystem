@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, updateDoc } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { ContactEntityType, ContactOffice, CustomerRecord } from '@/stores/customers'
 
@@ -42,6 +42,11 @@ export const customerRepository = {
   async getAll(): Promise<CustomerRecord[]> {
     const snapshot = await getDocs(collection(db, COLLECTION))
     return snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomerRecord, 'id'>) }))
+  },
+
+  /** realtime — store ใช้ตัวนี้แทน getAll(): snapshot แรกมาจากแคชในเครื่องทันที แล้วอัปเดตเองเมื่อเครื่องอื่นแก้ไข (ดู utils/liveCollection.ts) */
+  subscribe(onData: (list: CustomerRecord[]) => void, onError: (err: any) => void) {
+    return onSnapshot(collection(db, COLLECTION), (snapshot) => onData(snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomerRecord, 'id'>) }))), onError)
   },
 
   async get(id: string): Promise<CustomerRecord | null> {

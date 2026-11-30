@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { trackLoading } from '@/stores/loading'
+import { startLiveCollection, upsertFirst } from '@/utils/liveCollection'
 import { ref } from 'vue'
 import { userRepository } from '@/repositories/userRepository'
 
@@ -33,23 +34,24 @@ export const useUserStore = defineStore('users', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function fetchUsers() {
-    loading.value = true
-    error.value = null
-    try {
-      users.value = await userRepository.getAll()
-    } catch (err: any) {
-      error.value = err?.message || 'โหลดข้อมูลผู้ใช้งานจาก Firestore ไม่สำเร็จ'
-    } finally {
-      loading.value = false
-    }
+  /** realtime: แสดงจากแคชในเครื่องทันที แล้ว sync อัตโนมัติเมื่อเครื่องอื่นแก้ไข (เดิม getAll ครั้งเดียว ต้องรอเซิร์ฟเวอร์ทุกครั้ง) */
+  function fetchUsers() {
+    return startLiveCollection({
+      subscribe: userRepository.subscribe,
+      apply: (list) => {
+        users.value = list
+      },
+      loading,
+      error,
+      errorMessage: 'โหลดข้อมูลผู้ใช้งานจาก Firestore ไม่สำเร็จ',
+    })
   }
 
   trackLoading(fetchUsers())
 
   /** อัปเดตหลังจากสร้างบัญชี Firebase Auth สำเร็จแล้วเท่านั้น (ดู authStore.createStaffAccount) ไม่ได้สร้างบัญชี Auth เอง */
   function addLocalCopy(profile: UserProfile) {
-    users.value.unshift(profile)
+    upsertFirst(users.value, profile)
   }
 
   async function updateProfile(uid: string, data: Partial<Pick<UserProfile, 'name' | 'role' | 'canOverrideFuelRate' | 'driverId' | 'contactEmail'>>) {
