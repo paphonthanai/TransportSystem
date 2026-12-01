@@ -339,7 +339,7 @@ import IncomeAdjustmentEditor from '@/components/payroll/IncomeAdjustmentEditor.
 import { emptyAdjustments, sumAdjustmentLines, type IncomeAdjustments } from '@/utils/incomeAdjustments'
 import PayrollDeductionPanel from '@/components/payroll/PayrollDeductionPanel.vue'
 import PayrollRangePicker from '@/components/payroll/PayrollRangePicker.vue'
-import { documentPeriodLabel, inPayrollRange, payrollRangeFromQuery, payrollRangeLabel, payrollRangeMonth, toBEPeriodLabel, wholeMonthOf } from '@/utils/payrollRange'
+import { documentPeriodLabel, inPayrollRange, payrollDateOf, payrollRangeFromQuery, payrollRangeLabel, payrollRangeMonth, toBEPeriodLabel, wholeMonthOf } from '@/utils/payrollRange'
 import DriverIncomeEditDialog from '@/components/booking/DriverIncomeEditDialog.vue'
 import { bookingStatusLabel, bookingStatusClass } from '@/utils/bookingStatus'
 import { bookingDriverNameOf, driverIdentityIssue, normalizeDriverName } from '@/utils/driverIdentity'
@@ -423,7 +423,7 @@ const rows = computed(() => {
   return bookingStore.bookings
     .filter((b) => b.status === 'DELIVERED')
     .filter((b) => (driver.value!.id ? b.driverId === driver.value!.id || (!b.driverId && b.driverName === fullName) : b.driverName === fullName))
-    .filter((b) => inPayrollRange(b.shipDate || b.completedAt, range.value))
+    .filter((b) => inPayrollRange(payrollDateOf(b), range.value))
     .map((b) => ({ booking: b, income: b.finalAllowance ?? b.allowance ?? 0, identityIssue: driverIdentityIssue(b, driver.value!, fullName) }))
     .sort((a, b) => new Date(b.booking.shipDate || b.booking.completedAt || 0).getTime() - new Date(a.booking.shipDate || a.booking.completedAt || 0).getTime())
 })

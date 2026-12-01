@@ -319,7 +319,7 @@ import { bookingStatusLabel, bookingStatusClass } from '@/utils/bookingStatus'
 import VehicleExpensePanel from '@/components/vehicle/VehicleExpensePanel.vue'
 import IncomeAdjustmentEditor from '@/components/payroll/IncomeAdjustmentEditor.vue'
 import PayrollRangePicker from '@/components/payroll/PayrollRangePicker.vue'
-import { documentPeriodLabel, inPayrollRange, payrollRangeFromQuery, payrollRangeLabel, payrollRangeMonth } from '@/utils/payrollRange'
+import { documentPeriodLabel, inPayrollRange, payrollDateOf, payrollRangeFromQuery, payrollRangeLabel, payrollRangeMonth } from '@/utils/payrollRange'
 import { emptyAdjustments, sumAdjustmentLines, type IncomeAdjustments } from '@/utils/incomeAdjustments'
 import type { Booking } from '@/types'
 
@@ -356,7 +356,7 @@ const rows = computed(() => {
   return bookingStore.bookings
     .filter((b) => b.status === 'DELIVERED')
     .filter((b) => b.plate === full || b.plate === vehicle.value!.plate)
-    .filter((b) => inPayrollRange(b.shipDate || b.completedAt, range.value))
+    .filter((b) => inPayrollRange(payrollDateOf(b), range.value))
     .map((b) => ({ booking: b, allowance: vendorAllowanceOf(b), fuelCost: vendorFuelCostOf(b), vehicleExpense: vehicleIncomeDocumentsStore.vehicleExpenseOf(b) }))
     .sort((a, b) => new Date(b.booking.shipDate || b.booking.completedAt || 0).getTime() - new Date(a.booking.shipDate || a.booking.completedAt || 0).getTime())
 })

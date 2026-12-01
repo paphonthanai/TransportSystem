@@ -28,8 +28,8 @@ describe('งานเสร็จสิ้น — ตัวกรองวั�
   })
 })
 
-describe('งานเสร็จสิ้น — ตัดรอบตามวันที่ส่งงาน (กฎเดียวกับเงินเดือน)', () => {
-  it('งานลงวันสุดท้ายของรอบแต่จบงานวันถัดไป นับในรอบที่ลงงาน, ไม่มีวันที่ส่งงานใช้วันที่ส่งของสำเร็จ', () => {
+describe('งานเสร็จสิ้น — ตัดรอบตามวันที่จบงาน (กฎเดียวกับเงินเดือน)', () => {
+  it('งานลงวันสุดท้ายของรอบแต่จบงานวันถัดไป นับในรอบที่จบงาน', () => {
     const store = useBookingStore()
     store.bookings.push(
       makeBooking({ status: 'DELIVERED', docNo: 'SHIP31', shipDate: new Date(2026, 9, 31, 8, 0), completedAt: new Date(2026, 10, 1, 2, 0) }),
@@ -37,8 +37,8 @@ describe('งานเสร็จสิ้น — ตัดรอบตาม�
       makeBooking({ status: 'DELIVERED', docNo: 'NO-SHIPDATE', completedAt: new Date(2026, 9, 15, 10, 0) }),
     )
     const oct = useCompletedJobs(ref({ ...defaultCompletedJobsFilters(), dateFrom: '2026-10-01', dateTo: '2026-10-31' }))
-    expect(oct.completedBookings.value.map((b) => b.docNo).sort()).toEqual(['NO-SHIPDATE', 'SHIP31'])
+    expect(oct.completedBookings.value.map((b) => b.docNo).sort()).toEqual(['NO-SHIPDATE'])
     const nov = useCompletedJobs(ref({ ...defaultCompletedJobsFilters(), dateFrom: '2026-11-01', dateTo: '2026-11-30' }))
-    expect(nov.completedBookings.value.map((b) => b.docNo)).toEqual(['SHIP-NOV1'])
+    expect(nov.completedBookings.value.map((b) => b.docNo).sort()).toEqual(['SHIP-NOV1', 'SHIP31'])
   })
 })

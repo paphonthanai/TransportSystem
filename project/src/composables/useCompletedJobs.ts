@@ -63,8 +63,8 @@ export function useCompletedJobs(filters: Ref<CompletedJobsFilters>) {
 
   const completedBookings = computed(() => {
     const f = filters.value
-    // ช่วงวันที่ใช้กฎเดียวกับหน้าเงินเดือน (inPayrollRange): "วันที่ส่งงาน" ถ้าไม่มีใช้ "วันที่ส่งของสำเร็จ" — เดิมกรองตาม
-    // วันที่ส่งของสำเร็จอย่างเดียว งานที่ลงวันสุดท้ายของรอบแต่จบงานวันถัดไปจึงนับไม่ตรงกับเงินเดือน (936 vs 933 เที่ยว)
+    // ช่วงวันที่ใช้กฎเดียวกับหน้าเงินเดือน (inPayrollRange + payrollDateOf): นับตาม "วันที่จบงาน" (ส่งของสำเร็จ)
+    // ถ้าไม่มีใช้วันที่ส่งงาน — สองหน้านับเที่ยวตรงกันเสมอ
     // เทียบเป็นวันที่ตามเวลาเครื่อง (dateKey) — งานช่วง 00:00–06:59 เวลาไทยไม่หลุดเหมือนตอนอ่าน 'YYYY-MM-DD' เป็น UTC
     const range = { from: f.dateFrom || '0000-01-01', to: f.dateTo || '9999-12-31' }
     return bookingStore.bookings
@@ -168,8 +168,7 @@ export function useCompletedJobs(filters: Ref<CompletedJobsFilters>) {
       'น้ำหนัก/จำนวน': weightQtyLabel(b),
       ทะเบียนรถ: b.plate || '',
       คนขับ: b.driverName || '',
-      // วันที่ที่ใช้ตัดรอบ (ตัวกรองวันที่หน้านี้ + เงินเดือน)
-      วันที่ส่งงาน: dateLabel(payrollDateOf(b)),
+      วันที่ส่งงาน: dateLabel(b.shipDate),
       วันที่ส่งของสำเร็จ: dateLabel(b.completedAt),
       ราคา: completedJobPriceOf(b),
       เบี้ยเลี้ยง: money.allowance,

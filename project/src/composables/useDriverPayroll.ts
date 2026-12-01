@@ -72,7 +72,7 @@ export function useDriverPayroll(departmentFilter: (department: VehicleType | un
   const bookingsInScope = computed(() =>
     bookingStore.bookings.filter(
       // นับเฉพาะงานที่ยืนยันการจบงานแล้ว (กฎเดียวกับหน้างานเสร็จสิ้น) — งานจากแอปคนขับที่ยังรอออฟฟิศตรวจ POD
-      // และกด "ยืนยันการจบงาน" ยังไม่เข้าเงินเดือน (เข้ารอบตามวันที่ส่งงานเมื่อยืนยันแล้ว)
+      // และกด "ยืนยันการจบงาน" ยังไม่เข้าเงินเดือน (เข้ารอบตามวันที่จบงานเมื่อยืนยันแล้ว)
       (b) =>
         b.status === 'DELIVERED' &&
         isBookingConfirmedForBilling(b) &&

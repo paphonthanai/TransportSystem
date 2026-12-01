@@ -30,7 +30,7 @@ describe('เงินเดือนคนขับ — นับงานช�
     payroll.mode.value = 'detail'
 
     const counted = payroll.detailRows.value.map((r) => r.booking.docNo).sort()
-    expect(counted).toEqual(['APP-CONFIRMED', 'ENDS-NEXT-MONTH', 'OFFICE'])
+    expect(counted).toEqual(['APP-CONFIRMED', 'OFFICE'])
     expect(payroll.jobsWithoutDriver.value.map((b) => b.docNo)).toEqual(['NO-DRIVER'])
 
     const completed = useCompletedJobs(ref({ ...defaultCompletedJobsFilters(), dateFrom: '2026-11-01', dateTo: '2026-11-30' }))

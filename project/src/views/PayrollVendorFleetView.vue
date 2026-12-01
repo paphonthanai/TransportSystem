@@ -113,7 +113,7 @@ import { useBookingStore } from '@/stores/booking'
 import { useVehicleIncomeDocumentsStore, vendorAllowanceOf, vendorFuelCostOf } from '@/stores/vehicleIncomeDocuments'
 import { exportRowsToExcel } from '@/utils/exportExcel'
 import PayrollRangePicker from '@/components/payroll/PayrollRangePicker.vue'
-import { currentMonthRange, inPayrollRange, payrollRangeFileKey } from '@/utils/payrollRange'
+import { currentMonthRange, inPayrollRange, payrollDateOf, payrollRangeFileKey } from '@/utils/payrollRange'
 import { roundMoney } from '@/utils/bookingMoney'
 import type { Booking, Vehicle, VehicleType } from '@/types'
 import { vehicleGroupOf, type VehicleGroup } from '@/utils/vehicleType'
@@ -166,7 +166,7 @@ const fuelCost = (booking: Booking) => vendorFuelCostOf(booking)
 const bookingsForVehicle = (vehicle: Vehicle) => {
   const full = vehiclesStore.fullPlate(vehicle)
   return bookingStore.bookings.filter(
-    (b) => b.status === 'DELIVERED' && (b.plate === full || b.plate === vehicle.plate) && inPayrollRange(b.shipDate || b.completedAt, range.value)
+    (b) => b.status === 'DELIVERED' && (b.plate === full || b.plate === vehicle.plate) && inPayrollRange(payrollDateOf(b), range.value)
   )
 }
 
