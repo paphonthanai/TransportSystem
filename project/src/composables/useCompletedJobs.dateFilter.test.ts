@@ -27,3 +27,18 @@ describe('งานเสร็จสิ้น — ตัวกรองวั�
     expect(completedBookings.value.map((b) => b.docNo).sort()).toEqual(['EARLY', 'MORNING', 'NIGHT'])
   })
 })
+
+describe('งานเสร็จสิ้น — ตัดรอบตามวันที่ส่งงาน (กฎเดียวกับเงินเดือน)', () => {
+  it('งานลงวันสุดท้ายของรอบแต่จบงานวันถัดไป นับในรอบที่ลงงาน, ไม่มีวันที่ส่งงานใช้วันที่ส่งของสำเร็จ', () => {
+    const store = useBookingStore()
+    store.bookings.push(
+      makeBooking({ status: 'DELIVERED', docNo: 'SHIP31', shipDate: new Date(2026, 9, 31, 8, 0), completedAt: new Date(2026, 10, 1, 2, 0) }),
+      makeBooking({ status: 'DELIVERED', docNo: 'SHIP-NOV1', shipDate: new Date(2026, 10, 1, 8, 0), completedAt: new Date(2026, 10, 1, 15, 0) }),
+      makeBooking({ status: 'DELIVERED', docNo: 'NO-SHIPDATE', completedAt: new Date(2026, 9, 15, 10, 0) }),
+    )
+    const oct = useCompletedJobs(ref({ ...defaultCompletedJobsFilters(), dateFrom: '2026-10-01', dateTo: '2026-10-31' }))
+    expect(oct.completedBookings.value.map((b) => b.docNo).sort()).toEqual(['NO-SHIPDATE', 'SHIP31'])
+    const nov = useCompletedJobs(ref({ ...defaultCompletedJobsFilters(), dateFrom: '2026-11-01', dateTo: '2026-11-30' }))
+    expect(nov.completedBookings.value.map((b) => b.docNo)).toEqual(['SHIP-NOV1'])
+  })
+})

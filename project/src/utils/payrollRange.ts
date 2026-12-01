@@ -29,6 +29,9 @@ export function wholeMonthOf(range: PayrollRange): string | null {
   return whole.from === range.from && whole.to === range.to ? month : null
 }
 
+/** วันที่ที่ใช้ตัดรอบงาน (เงินเดือน + ตัวกรองวันที่หน้างานเสร็จสิ้น ใช้กฎเดียวกัน): วันที่ส่งงาน ถ้าไม่มีใช้วันที่ส่งของสำเร็จ */
+export const payrollDateOf = (b: { shipDate?: Date; completedAt?: Date }) => b.shipDate || b.completedAt
+
 export const inPayrollRange = (date: Date | string | undefined, range: PayrollRange) => {
   if (!date) return false
   const key = dateKey(date)

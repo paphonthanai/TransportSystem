@@ -5,10 +5,12 @@ import { usePayrollDeductionsStore } from '@/stores/payrollDeductions'
 import { useDriverPaymentsStore } from '@/stores/driverPayments'
 import { useDriversStore } from '@/stores/drivers'
 import { normalizeDriverName } from '@/utils/driverIdentity'
+import { isBookingConfirmedForBilling } from '@/utils/bookingStatus'
 import { exportRowsToExcel } from '@/utils/exportExcel'
 import { fuelCostOf } from '@/utils/bookingMoney'
 import { bookingRefNo } from '@/utils/customerShipment'
-import { currentMonthRange, inPayrollRange, payrollRangeFileKey, payrollRangeMonth, toBEPeriodLabel, wholeMonthOf } from '@/utils/payrollRange'
+import { useCompletedJobs, defaultCompletedJobsFilters } from '@/composables/useCompletedJobs'
+import { currentMonthRange, inPayrollRange, payrollDateOf, payrollRangeFileKey, payrollRangeMonth, toBEPeriodLabel, wholeMonthOf } from '@/utils/payrollRange'
 import type { Booking, VehicleType, DriverPaymentStatusValue } from '@/types'
 
 function destinationLabel(booking: Booking): string {
@@ -27,6 +29,8 @@ export function useDriverPayroll(departmentFilter: (department: VehicleType | un
   const deductionsStore = usePayrollDeductionsStore()
   const paymentsStore = useDriverPaymentsStore()
   const driversStore = useDriversStore()
+  /** แถว Excel ข้อมูลงานชุดเดียวกับหน้า "งานเสร็จสิ้น" — Excel รายเที่ยวของเงินเดือนออกพร้อมข้อมูลงานครบ เทียบกันได้ทีละแถว */
+  const { buildExportRow } = useCompletedJobs(ref(defaultCompletedJobsFilters()))
 
   const mode = ref<'summary' | 'detail'>('summary')
   const range = ref(currentMonthRange())
@@ -67,7 +71,21 @@ export function useDriverPayroll(departmentFilter: (department: VehicleType | un
 
   const bookingsInScope = computed(() =>
     bookingStore.bookings.filter(
-      (b) => b.status === 'DELIVERED' && b.driverName && departmentFilter(categoryFor(b)) && inPayrollRange(b.shipDate || b.completedAt, range.value)
+      // นับเฉพาะงานที่ยืนยันการจบงานแล้ว (กฎเดียวกับหน้างานเสร็จสิ้น) — งานจากแอปคนขับที่ยังรอออฟฟิศตรวจ POD
+      // และกด "ยืนยันการจบงาน" ยังไม่เข้าเงินเดือน (เข้ารอบตามวันที่ส่งงานเมื่อยืนยันแล้ว)
+      (b) =>
+        b.status === 'DELIVERED' &&
+        isBookingConfirmedForBilling(b) &&
+        !!b.driverName &&
+        departmentFilter(categoryFor(b)) &&
+        inPayrollRange(payrollDateOf(b), range.value)
+    )
+  )
+
+  /** งานเสร็จแล้วในรอบนี้ที่ไม่มีชื่อคนขับ — ไม่ถูกนับเงินเดือน (แต่นับในหน้างานเสร็จสิ้น) แสดงเตือนให้ไปใส่คนขับ */
+  const jobsWithoutDriver = computed(() =>
+    bookingStore.bookings.filter(
+      (b) => b.status === 'DELIVERED' && isBookingConfirmedForBilling(b) && !b.driverName && departmentFilter(categoryFor(b)) && inPayrollRange(payrollDateOf(b), range.value)
     )
   )
 
@@ -105,6 +123,7 @@ export function useDriverPayroll(departmentFilter: (department: VehicleType | un
     bookingsInScope.value
       .filter((b) => !selectedDriver.value || driverKeyFor(b) === selectedDriver.value)
       .map((b) => ({
+        booking: b,
         shipDate: b.shipDate || b.completedAt,
         shipmentNo: bookingRefNo(b),
         siteName: destinationLabel(b),
@@ -138,9 +157,8 @@ export function useDriverPayroll(departmentFilter: (department: VehicleType | un
     exportRowsToExcel(
       `${exportPrefix}-รายเที่ยว-${payrollRangeFileKey(range.value)}`,
       detailRows.value.map((r) => ({
-        วันที่ส่งงาน: formatDate(r.shipDate),
-        'เลข PO ลูกค้า': r.shipmentNo,
-        ชื่อหน้างาน: r.siteName,
+        // ข้อมูลงานครบชุดเดียวกับ Excel หน้างานเสร็จสิ้น (มีคอลัมน์ "วันที่ส่งงาน" ที่ใช้ตัดรอบอยู่แล้ว)
+        ...buildExportRow(r.booking),
         คนขับ: r.driverName,
         รายได้คนขับ: r.driverIncome,
         ค่าน้ำมันที่ใช้: r.fuelCost,
@@ -157,6 +175,7 @@ export function useDriverPayroll(departmentFilter: (department: VehicleType | un
     driverOptions,
     summaryRows,
     detailRows,
+    jobsWithoutDriver,
     driverIdFor,
     formatDate,
     formatBaht,

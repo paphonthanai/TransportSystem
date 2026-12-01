@@ -25,6 +25,16 @@
       </button>
     </div>
 
+    <div v-if="jobsWithoutDriver.length" class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <div class="font-semibold flex items-center gap-1.5">
+        <span class="material-symbols-rounded text-base">warning</span>
+        มีงานเสร็จแล้ว {{ jobsWithoutDriver.length }} งานในรอบนี้ที่ไม่มีชื่อคนขับ — ไม่ถูกนับในเงินเดือน (แต่นับในหน้างานเสร็จสิ้น)
+      </div>
+      <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <router-link v-for="b in jobsWithoutDriver" :key="b.id" :to="`/job/${b.id}`" class="underline hover:text-amber-700">{{ bookingRefNo(b) }}</router-link>
+      </div>
+    </div>
+
     <div v-if="mode === 'summary'" class="card-lg overflow-x-auto">
       <table class="min-w-[820px] w-full text-sm border-separate border-spacing-0">
         <thead class="bg-surface-2 text-left text-xs text-muted">
@@ -144,11 +154,12 @@ import { useDriverPayroll } from '@/composables/useDriverPayroll'
 import PayrollDeductionPanel from '@/components/payroll/PayrollDeductionPanel.vue'
 import PayrollRangePicker from '@/components/payroll/PayrollRangePicker.vue'
 import { useRememberedState } from '@/composables/useRememberedState'
+import { bookingRefNo } from '@/utils/customerShipment'
 
 /** พนักงานขับรถเป็นเจ้าของข้อมูลรายได้คนขับทั้งหมด ไม่ว่าจะขับรถบริษัทหรือรถร่วม/รถหุ้นส่วน — ไม่กรองตามประเภทรถ
  *  (ต่างจากเดิมที่กรองเฉพาะ 'รถบริษัท' ทำให้รายได้คนขับรถร่วมไปโผล่ปนอยู่ในหน้า "เงินเดือน · รถร่วม" แทน ซึ่งหน้านั้น
  *  ควรมีแต่ข้อมูลของ "รถ" เท่านั้น ดู PayrollVendorFleetView.vue) */
-const { mode, range, isWholeMonth, periodLabel, selectedDriver, driverOptions, summaryRows, detailRows, driverIdFor, formatDate, formatBaht, exportSummary, exportDetail, setPaymentStatus, canEditPayroll } =
+const { mode, range, isWholeMonth, periodLabel, selectedDriver, driverOptions, summaryRows, detailRows, jobsWithoutDriver, driverIdFor, formatDate, formatBaht, exportSummary, exportDetail, setPaymentStatus, canEditPayroll } =
   useDriverPayroll(() => true, 'พขร')
 
 const router = useRouter()

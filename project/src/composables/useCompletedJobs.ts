@@ -5,6 +5,7 @@ import { useSalesDocumentsStore } from '@/stores/salesDocuments'
 import { useVehiclesStore } from '@/stores/vehicles'
 import { computeBookingMoney } from '@/utils/bookingMoney'
 import { isBookingConfirmedForBilling } from '@/utils/bookingStatus'
+import { inPayrollRange, payrollDateOf } from '@/utils/payrollRange'
 import { matchesBookingSearch } from '@/utils/bookingSearch'
 import { bookingDocNo, customerShipmentNo } from '@/utils/customerShipment'
 import type { Booking, BookingCategory } from '@/types'
@@ -62,14 +63,10 @@ export function useCompletedJobs(filters: Ref<CompletedJobsFilters>) {
 
   const completedBookings = computed(() => {
     const f = filters.value
-    // ค่าจาก <input type="date"> เป็น 'YYYY-MM-DD' — new Date('YYYY-MM-DD') อ่านเป็นเที่ยงคืน UTC (= 07:00 เวลาไทย)
-    // ทำให้งานที่ส่งสำเร็จ 00:00–06:59 ของวันเริ่มหลุดจากตัวกรอง/Excel ต้องอ่านเป็นเที่ยงคืนเวลาเครื่อง
-    const localDay = (s: string) => {
-      const [y, m, d] = s.split('-').map(Number)
-      return new Date(y, m - 1, d)
-    }
-    const from = f.dateFrom ? localDay(f.dateFrom) : null
-    const to = f.dateTo ? localDay(f.dateTo) : null
+    // ช่วงวันที่ใช้กฎเดียวกับหน้าเงินเดือน (inPayrollRange): "วันที่ส่งงาน" ถ้าไม่มีใช้ "วันที่ส่งของสำเร็จ" — เดิมกรองตาม
+    // วันที่ส่งของสำเร็จอย่างเดียว งานที่ลงวันสุดท้ายของรอบแต่จบงานวันถัดไปจึงนับไม่ตรงกับเงินเดือน (936 vs 933 เที่ยว)
+    // เทียบเป็นวันที่ตามเวลาเครื่อง (dateKey) — งานช่วง 00:00–06:59 เวลาไทยไม่หลุดเหมือนตอนอ่าน 'YYYY-MM-DD' เป็น UTC
+    const range = { from: f.dateFrom || '0000-01-01', to: f.dateTo || '9999-12-31' }
     return bookingStore.bookings
       .filter((b) => b.status === 'DELIVERED')
       // งานที่จบผ่านแอปคนขับ (มี podReviewStatus) ต้องรอ "ยืนยันการจบงาน" ก่อนถึงจะมาอยู่ในหน้านี้ — อยู่ในตาราง
@@ -102,18 +99,7 @@ export function useCompletedJobs(filters: Ref<CompletedJobsFilters>) {
       .filter((b) => f.money !== 'UNCOMPUTABLE' || moneyForBooking(b).companyIncome === null)
       .filter((b) => !f.site || b.items.some((i) => i.siteName.toLowerCase().includes(f.site.trim().toLowerCase())))
       .filter((b) => !f.district || b.items.some((i) => i.district.toLowerCase().includes(f.district.trim().toLowerCase())))
-      .filter((b) => {
-        if (!from && !to) return true
-        const completed = b.completedAt ? new Date(b.completedAt) : null
-        if (!completed) return false
-        if (from && completed < from) return false
-        if (to) {
-          const toEnd = new Date(to)
-          toEnd.setHours(23, 59, 59, 999)
-          if (completed > toEnd) return false
-        }
-        return true
-      })
+      .filter((b) => (!f.dateFrom && !f.dateTo) || inPayrollRange(payrollDateOf(b), range))
       .sort((a, b) => new Date(b.completedAt || b.createdAt).getTime() - new Date(a.completedAt || a.createdAt).getTime())
   })
 
@@ -182,6 +168,8 @@ export function useCompletedJobs(filters: Ref<CompletedJobsFilters>) {
       'น้ำหนัก/จำนวน': weightQtyLabel(b),
       ทะเบียนรถ: b.plate || '',
       คนขับ: b.driverName || '',
+      // วันที่ที่ใช้ตัดรอบ (ตัวกรองวันที่หน้านี้ + เงินเดือน)
+      วันที่ส่งงาน: dateLabel(payrollDateOf(b)),
       วันที่ส่งของสำเร็จ: dateLabel(b.completedAt),
       ราคา: completedJobPriceOf(b),
       เบี้ยเลี้ยง: money.allowance,

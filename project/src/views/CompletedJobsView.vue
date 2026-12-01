@@ -46,7 +46,7 @@
       </div>
       <div class="flex gap-3 flex-wrap items-center">
         <div class="flex items-center gap-2">
-          <span class="text-xs text-muted">วันที่ส่งของสำเร็จ</span>
+          <span class="text-xs text-muted" title="ใช้วันที่ส่งงาน ถ้าไม่มีใช้วันที่ส่งของสำเร็จ — กฎเดียวกับหน้าเงินเดือน">วันที่ส่งงาน</span>
           <input v-model="filters.dateFrom" type="date" class="input-field" />
           <span class="text-xs text-muted">ถึง</span>
           <input v-model="filters.dateTo" type="date" class="input-field" />
