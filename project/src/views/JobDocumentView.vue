@@ -300,6 +300,7 @@
             <span class="text-muted">วันที่ส่งของสำเร็จ:</span>
             <template v-if="completedDateEditing">
               <input v-model="completedDateValue" type="date" :max="todayInputValue" class="input-field h-8 px-2 text-sm" />
+              <span class="text-xs font-semibold text-text" title="ช่องวันที่แสดงตามภาษาของเบราว์เซอร์ (อาจเป็น เดือน/วัน/ปี) — ตรวจวันที่ที่จะบันทึกจากตรงนี้">= {{ completedDatePreview }}</span>
               <button @click="saveCompletedDate" class="btn-primary h-8 px-3 text-xs">บันทึก</button>
               <button @click="completedDateEditing = false" class="btn-secondary h-8 px-3 text-xs">ยกเลิก</button>
               <span v-if="completedDateError" class="basis-full text-xs text-red-600">{{ completedDateError }}</span>
@@ -667,7 +668,7 @@ import { bookingStatusLabel, bookingStatusClass, documentClaimBadges } from '@/u
 import { computeRowDiscountBaht, computeRowAmount, computeRowVat } from '@/utils/documentTotals'
 import { uploadJobPhoto, photoPaths } from '@/utils/photoUpload'
 import { priceCellText, PRICE_NOT_SET_LABEL } from '@/utils/priceDisplay'
-import { toDateInputValue, fromDateInputValue } from '@/utils/dateRanges'
+import { toDateInputValue, fromDateInputValue, localDateFromInput } from '@/utils/dateRanges'
 import EntityTimeline from '@/components/shared/EntityTimeline.vue'
 import ImageLightbox from '@/components/shared/ImageLightbox.vue'
 import BookingPhotoList from '@/components/booking/BookingPhotoList.vue'
@@ -699,6 +700,12 @@ const openImage = (src: string, title: string) => {
 // ---- แก้วันที่ส่งของสำเร็จของงานที่จบแล้ว (กดแก้ที่บรรทัดในการ์ดข้อมูลรถ-คนขับ) ----
 const completedDateEditing = ref(false)
 const completedDateValue = ref('')
+/** วันที่ที่จะบันทึกแบบไทย — ช่อง type=date แสดงตามภาษาเบราว์เซอร์ (เครื่องที่ตั้งอังกฤษเป็น เดือน/วัน/ปี) ผู้ใช้เคยตั้งใจเลือก
+ *  1 ธ.ค. แต่บันทึกเป็น 1 พ.ย. — แสดงผลลัพธ์ให้เห็นก่อนกดบันทึก */
+const completedDatePreview = computed(() => {
+  const d = localDateFromInput(completedDateValue.value)
+  return d ? formatDate(d) : '-'
+})
 const completedDateError = ref('')
 const todayInputValue = ref(toDateInputValue(new Date()))
 /** เอกสารการเงินที่ผูกกับงานนี้แล้ว — เอกสารเก็บวันที่ไว้ตอนออก แก้ที่งานจะไม่เปลี่ยนตามจึงต้องเตือน (แก้ได้ ไม่บล็อก) */
