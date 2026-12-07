@@ -82,7 +82,7 @@
                   <span class="text-gray-500">เครดิต</span>
                   <span class="font-semibold">{{ activeDoc.creditDays }} วัน</span>
                 </div>
-                <div v-if="activeDoc?.dueDate" class="flex justify-between gap-4">
+                <div v-if="activeDoc?.dueDate && !('paymentTermMode' in activeDoc && activeDoc.paymentTermMode === 'CREDIT_NO_DATE')" class="flex justify-between gap-4">
                   <span class="text-gray-500">ครบกำหนด</span>
                   <span class="font-semibold">{{ formatDate(activeDoc.dueDate) }}</span>
                 </div>
@@ -291,7 +291,7 @@
                 </div>
               </template>
               <div v-if="showVatRow" class="flex justify-between">
-                <span class="text-gray-600">ภาษีมูลค่าเพิ่ม {{ activeDoc?.vatRate ?? documentSettingsStore.settings.vatRate }}%</span>
+                <span class="text-gray-600">ภาษีมูลค่าเพิ่ม {{ vatRateLabel }}%</span>
                 <span>{{ formatBaht(vatAmount) }}</span>
               </div>
               <div class="flex justify-between font-bold border-t border-black pt-1">
@@ -344,9 +344,8 @@
               <span class="font-semibold">{{ formatDate(receiptPaidDate) }}</span>
             </div>
             <div class="flex items-center flex-wrap gap-x-4 gap-y-1">
-              <span>จำนวนเงิน: <span class="font-semibold">{{ formatBaht(grandTotal) }}</span></span>
+              <!-- ผู้ใช้ขอเอาบรรทัด "จำนวนเงิน" กับ "ยอดที่รับจริง" ออก (ซ้ำกับยอดรวมด้านบน) — เหลือหัก ณ ที่จ่ายเฉพาะกรณีมีหัก -->
               <span v-if="receiptWhtAmount > 0">หักภาษี ณ ที่จ่าย: <span class="font-semibold text-red-600">-{{ formatBaht(receiptWhtAmount) }}</span></span>
-              <span>ยอดที่รับจริง: <span class="font-semibold">{{ formatBaht(receiptNetAfterWht) }}</span></span>
             </div>
           </div>
 
@@ -779,6 +778,8 @@ const settingsToggles = ref<DocumentSettingsToggles>({ vat: true, wht: true, dis
 /** ยกเลิกการจำกัดเฉพาะโหมดใบแจ้งหนี้/ใบเสร็จ — เอกสารทุกประเภทแสดงสรุปภาษีแบบเดียวกัน ตามฟอร์แมตต้นแบบที่ผู้ใช้แนบมา */
 const showVatRow = computed(() => settingsToggles.value.vat && documentSettingsStore.settings.calcMode.sales.vat !== 'included')
 const vatAmount = computed(() => (showVatRow.value ? activeDoc.value?.vatAmount ?? 0 : 0))
+/** % ภาษีที่แสดงตามภาษีจริงของเอกสาร — ไม่มีภาษี (ไม่ได้ติ๊ก VAT) = 0% (เดิมขึ้น 7% จากตั้งค่าแม้ยอดภาษีเป็น 0) */
+const vatRateLabel = computed(() => (vatAmount.value > 0 ? activeDoc.value?.vatRate ?? documentSettingsStore.settings.vatRate : 0))
 const discountAmount = computed(() => newDoc.value?.discountTotal ?? 0)
 const showDiscountRow = computed(() => settingsToggles.value.discount && discountAmount.value > 0)
 /** มูลค่าที่ไม่มี/ยกเว้นภาษี + มูลค่าที่คำนวณภาษี คำนวณจากอัตราภาษีรายบรรทัด — เอกสารเดิม (bookingStore) ไม่มีข้อมูลนี้ราย
@@ -908,8 +909,11 @@ const docNote = computed(() => {
   return ''
 })
 
-const formatBaht = (value: number) =>
-  `${documentSettingsStore.settings.currency.symbol}${(value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** ใบเสร็จรับเงินแสดงเป็น "296,473.70 บาท" (ไม่มี ฿ นำหน้า) ตามที่ผู้ใช้ขอ — เอกสารอื่นยังใช้สัญลักษณ์สกุลเงินจากตั้งค่าเหมือนเดิม */
+const formatBaht = (value: number) => {
+  const num = (value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return docMode.value === 'receipt' ? `${num} บาท` : `${documentSettingsStore.settings.currency.symbol}${num}`
+}
 const formatDate = (date?: Date) => (date ? new Date(date).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }) : '-')
 /** วันที่ส่งในตารางรายเที่ยว ใช้รูปแบบย่อ วว/ดด/ปป (พ.ศ. 2 หลัก) เช่น "14/08/69" ตาม Requirement ล่าสุด — คนละรูปแบบ
  *  กับ formatDate (เต็ม) ที่ใช้กับวันที่หัวเอกสาร/ครบกำหนด ซึ่งยังคงรูปแบบเดิมไว้ */

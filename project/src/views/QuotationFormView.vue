@@ -449,7 +449,7 @@ const discountModeOptions = [
 const rows = ref<Row[]>([])
 
 const addRow = () => {
-  rows.value.push({ description: '', qty: 1, unit: '', unitPrice: 0, discountMode: 'percent', discountPercent: 0, discountAmount: 0, vatRate: documentSettingsStore.settings.vatRate, whtRate: 0 })
+  rows.value.push({ description: '', qty: 1, unit: '', unitPrice: 0, discountMode: 'percent', discountPercent: 0, discountAmount: 0, vatRate: undefined, whtRate: 0 })
 }
 
 if (!editingDoc) addRow()
@@ -530,7 +530,7 @@ if (editingDoc) {
     discountMode: i.discountMode || 'percent',
     discountPercent: i.discountPercent || 0,
     discountAmount: i.discountAmount || 0,
-    vatRate: i.vatRate ?? documentSettingsStore.settings.vatRate,
+    vatRate: i.vatRate,
     whtRate: i.whtRate || 0,
   }))
 }

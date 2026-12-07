@@ -515,7 +515,7 @@ const rows = ref<Row[]>(
         discountMode: i.discountMode || 'percent',
         discountPercent: i.discountPercent || 0,
         discountAmount: i.discountAmount || 0,
-        vatRate: i.vatRate ?? documentSettingsStore.settings.vatRate,
+        vatRate: i.vatRate,
         whtRate: i.whtRate || 0,
         shipDate: i.shipDate,
         plate: i.plate,
@@ -526,7 +526,7 @@ const rows = ref<Row[]>(
 )
 
 const addRow = () => {
-  rows.value.push({ description: '', qty: 1, unit: '', unitPrice: 0, discountMode: 'percent', discountPercent: 0, discountAmount: 0, vatRate: documentSettingsStore.settings.vatRate, whtRate: 0 })
+  rows.value.push({ description: '', qty: 1, unit: '', unitPrice: 0, discountMode: 'percent', discountPercent: 0, discountAmount: 0, vatRate: undefined, whtRate: 0 })
 }
 
 if (!prefill && !editingDoc && typeof route.query.bookingIds !== 'string') addRow()
@@ -565,7 +565,7 @@ const addBookingRow = (b: Booking) => {
     discountMode: b.discountMode || 'percent',
     discountPercent: b.discountPercent || 0,
     discountAmount: b.discountAmount || 0,
-    vatRate: b.vatRate ?? documentSettingsStore.settings.vatRate,
+    vatRate: b.vatRate,
     whtRate: 0,
     shipDate: billingDateOf(b),
     plate: b.plate,
@@ -683,7 +683,7 @@ if (editingDoc) {
     discountMode: i.discountMode || 'percent',
     discountPercent: i.discountPercent || 0,
     discountAmount: i.discountAmount || 0,
-    vatRate: i.vatRate ?? documentSettingsStore.settings.vatRate,
+    vatRate: i.vatRate,
     whtRate: i.whtRate || 0,
     shipDate: i.shipDate,
     plate: i.plate,

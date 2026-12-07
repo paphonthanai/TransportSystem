@@ -1842,9 +1842,7 @@ export const useSalesDocumentsStore = defineStore('salesDocuments', () => {
       bookingStore.documents.map((d) => d.number),
       issueDate
     )
-    const creditDays = data.creditDays ?? 30
-    const dueDate = new Date(issueDate)
-    dueDate.setDate(dueDate.getDate() + creditDays)
+    const { creditDays, dueDate } = taxInvoiceDueDate(data, issueDate)
     const invoice: SalesDocument = {
       id: genId('sdoc'),
       type: 'TAX_INVOICE',
@@ -1904,6 +1902,16 @@ export const useSalesDocumentsStore = defineStore('salesDocuments', () => {
     return invoice
   }
 
+  /** วันครบกำหนดของใบกำกับภาษีที่กรอกเอง — "เครดิต (ไม่แสดงวันที่)" = ไม่มีวันครบกำหนด (เดิม ?? 30 ทำให้เอกสารยังขึ้น
+   *  "ครบกำหนด" อีก 30 วันทั้งที่เลือกไม่มีกำหนด), ไม่ระบุจำนวนวันในโหมดอื่น = 30 วันเหมือนเดิม */
+  function taxInvoiceDueDate(data: { creditDays?: number; paymentTermMode?: PaymentTermMode }, issueDate: Date) {
+    if (data.paymentTermMode === 'CREDIT_NO_DATE') return { creditDays: undefined, dueDate: undefined }
+    const creditDays = data.creditDays ?? 30
+    const dueDate = new Date(issueDate)
+    dueDate.setDate(dueDate.getDate() + creditDays)
+    return { creditDays, dueDate }
+  }
+
   /** แก้ไขใบแจ้งหนี้/ใบกำกับภาษี (เฉพาะตอนยังไม่ส่ง — สถานะ DRAFT) แทนที่ field เอกสาร + รายการทั้งหมด ไม่เปลี่ยนสถานะ/bookingIds
    *  เลขที่แก้ได้ (ตรวจเลขซ้ำก่อนเสมอ ไม่นับเลขเดิมของเอกสารตัวเองเป็นเลขซ้ำ) */
   function updateTaxInvoiceManual(id: string, data: ManualDocumentFormData): SalesDocument | null {
@@ -1917,9 +1925,7 @@ export const useSalesDocumentsStore = defineStore('salesDocuments', () => {
     }
     const amount = data.items.reduce((sum, i) => sum + i.amount, 0)
     const issueDate = data.date || doc.date
-    const creditDays = data.creditDays ?? 30
-    const dueDate = new Date(issueDate)
-    dueDate.setDate(dueDate.getDate() + creditDays)
+    const { creditDays, dueDate } = taxInvoiceDueDate(data, issueDate)
     doc.customer = data.customer
     doc.amount = amount
     if (manualNumber && manualNumber !== doc.number) {
