@@ -134,25 +134,25 @@
           <table v-if="hasTripColumns" class="trip-table w-full text-sm border border-gray-400 mb-4">
             <!-- ความกว้างคอลัมน์เป็น % + table-layout: fixed — ไม่ให้คอลัมน์เลข/วันที่ดันคอลัมน์ "รายการ" แคบจนแถวสูง (พิมพ์ A4 ล้นหน้า) -->
             <colgroup>
-              <col style="width: 4%" />
+              <col style="width: 6%" />
               <col style="width: 9%" />
               <col style="width: 9%" />
               <col style="width: 13%" />
               <col style="width: 13%" />
-              <col style="width: 30%" />
+              <col style="width: 27%" />
               <col style="width: 7%" />
-              <col style="width: 7%" />
+              <col style="width: 8%" />
               <col style="width: 8%" />
             </colgroup>
             <thead class="bg-gray-100">
               <tr>
-                <th class="border border-gray-400 px-2 py-1 text-left">#</th>
+                <th class="border border-gray-400 px-2 py-1 text-left">ลำดับที่</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">วันที่ส่ง</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">ทะเบียนรถ</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">อ้างถึงเอกสาร</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">เลขที่เอกสาร</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">รายการ</th>
-                <th class="border border-gray-400 px-2 py-1 text-right">จำนวน<template v-if="commonRowUnit"><br />({{ commonRowUnit }})</template></th>
+                <th class="border border-gray-400 px-2 py-1 text-right">จำนวน<template v-if="tripQtyUnit"><br />({{ tripQtyUnit }})</template></th>
                 <th class="border border-gray-400 px-2 py-1 text-right">หน่วยละ</th>
                 <th class="border border-gray-400 px-2 py-1 text-right">จำนวนเงิน</th>
               </tr>
@@ -170,9 +170,9 @@
                 <td class="border border-gray-400 px-2 py-1 break-all">{{ row.referenceDoc || '-' }}</td>
                 <td class="border border-gray-400 px-2 py-1 break-all whitespace-pre-line">{{ deliveryNoLabel(row.deliveryNo) }}</td>
                 <td class="border border-gray-400 px-2 py-1 whitespace-pre-line">{{ row.description }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right">{{ commonRowUnit ? row.qty : `${row.qty} ${row.unit}` }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right whitespace-nowrap">{{ formatBaht(row.unitPrice) }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right whitespace-nowrap">{{ formatBaht(row.amount) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right">{{ tripQtyLabel(row) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right whitespace-nowrap">{{ tripUnitPriceLabel(row) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right whitespace-nowrap">{{ formatMoney(row.amount) }}</td>
               </tr>
               <tr v-for="n in sheet.isLastPage ? fillerRows : 0" :key="'filler' + n">
                 <td class="border border-gray-400 px-2 py-1 h-7">&nbsp;</td>
@@ -193,7 +193,7 @@
           <table v-else-if="receiptSourceRows.length && printRows.length === 0" class="w-full text-sm border border-gray-400 mb-4">
             <thead class="bg-gray-100">
               <tr>
-                <th class="border border-gray-400 px-2 py-1 text-left w-8">#</th>
+                <th class="border border-gray-400 px-2 py-1 text-left w-14">ลำดับที่</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">เลขที่เอกสาร</th>
                 <th class="border border-gray-400 px-2 py-1 text-left w-24">วันที่เอกสาร</th>
                 <th class="border border-gray-400 px-2 py-1 text-left w-24">วันครบกำหนด</th>
@@ -208,9 +208,9 @@
                 <td class="border border-gray-400 px-2 py-1">{{ row.number }}</td>
                 <td class="border border-gray-400 px-2 py-1">{{ formatDate(row.date) }}</td>
                 <td class="border border-gray-400 px-2 py-1">{{ formatDate(row.dueDate) }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatBaht(row.amount) }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatBaht(row.whtAmount) }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatBaht(row.netPayable) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatMoney(row.amount) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatMoney(row.whtAmount) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatMoney(row.netPayable) }}</td>
               </tr>
               <tr v-for="n in Math.max(0, 4 - receiptSourceRows.length)" :key="'rfiller' + n">
                 <td class="border border-gray-400 px-2 py-1 h-7">&nbsp;</td>
@@ -229,7 +229,7 @@
           <table v-else class="w-full text-sm border border-gray-400 mb-4">
             <thead class="bg-gray-100">
               <tr>
-                <th class="border border-gray-400 px-2 py-1 text-left w-8">#</th>
+                <th class="border border-gray-400 px-2 py-1 text-left w-14">ลำดับที่</th>
                 <th class="border border-gray-400 px-2 py-1 text-left">รายละเอียด</th>
                 <th class="border border-gray-400 px-2 py-1 text-right w-24">{{ qtyColumnLabel }}</th>
                 <th class="border border-gray-400 px-2 py-1 text-right w-24">{{ docMode === 'sales_order' ? 'ราคาต่อเที่ยว' : 'ราคาต่อหน่วย' }}</th>
@@ -248,10 +248,10 @@
                 <td class="border border-gray-400 px-2 py-1">{{ ridx + 1 }}</td>
                 <td class="border border-gray-400 px-2 py-1 whitespace-pre-line">{{ row.description }}</td>
                 <td class="border border-gray-400 px-2 py-1 text-right">{{ commonRowUnit ? row.qty : row.unit ? `${row.qty} ${row.unit}` : row.qty }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatBaht(row.unitPrice) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatMoney(row.unitPrice) }}</td>
                 <td v-if="!isInvoiceOrReceipt" class="border border-gray-400 px-2 py-1 text-right">{{ formatDiscount(row) }}</td>
                 <td v-if="!isInvoiceOrReceipt" class="border border-gray-400 px-2 py-1 text-right">{{ formatPercent(row.vatRate) }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatBaht(row.amount) }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right">{{ formatMoney(row.amount) }}</td>
               </tr>
               <tr v-for="n in fillerRows" :key="'filler' + n">
                 <td class="border border-gray-400 px-2 py-1 h-7">&nbsp;</td>
@@ -738,6 +738,39 @@ const commonRowUnit = computed(() => {
 })
 const qtyColumnLabel = computed(() => (commonRowUnit.value ? `จำนวน (${commonRowUnit.value})` : 'จำนวน'))
 
+/** ใบวางบิลรายเที่ยว: ลูกค้าต้องการเห็นจำนวนเป็นตัน (ตามจริงของงาน) และหน่วยละ = จำนวนเงิน ÷ ตัน (เช่น 3,300 / 10 ตัน = 330)
+ *  ตามฟอร์แมตใบวางบิลเดิมของบริษัท — แสดงผลอย่างเดียว รายการในเอกสารยังเก็บเป็นเที่ยวเหมือนเดิม
+ *  ตันจริง = ผลรวม qty ของรายการสินค้าที่หน่วยเป็นตัน + สินค้าที่ติดไปด้วย (extraProducts) ของงานที่ผูกกับแถวนั้น (deliveryNo = docNo)
+ *  หางานไม่เจอ/ไม่มีตัน = แสดง "-" (ไม่เดาตัวเลข) */
+type TripRowLike = { qty: number; unit?: string; unitPrice: number; amount: number; deliveryNo?: string }
+const isTon = (unit?: string) => (unit || '').trim() === 'ตัน'
+const bookingTons = (booking: Booking) =>
+  booking.items.reduce(
+    (sum, item) =>
+      sum + (isTon(item.unit) ? item.qty || 0 : 0) + (item.extraProducts || []).reduce((s, e) => s + (isTon(e.unit) ? e.qty || 0 : 0), 0),
+    0
+  )
+const tripTons = (row: TripRowLike): number | null => {
+  if (row.unit !== 'เที่ยว' || !row.deliveryNo) return null
+  const booking = bookingByDocNo.value.get(row.deliveryNo)
+  const tons = booking ? bookingTons(booking) : 0
+  return tons > 0 ? Math.round(tons * 1000) / 1000 : null
+}
+const tripRowsInTons = computed(() => commonRowUnit.value === 'เที่ยว')
+const tripQtyUnit = computed(() => (tripRowsInTons.value ? 'ตัน' : commonRowUnit.value))
+const tripQtyLabel = (row: TripRowLike) => {
+  if (tripRowsInTons.value) {
+    const tons = tripTons(row)
+    return tons === null ? '-' : tons.toLocaleString('th-TH', { maximumFractionDigits: 3 })
+  }
+  return commonRowUnit.value ? `${row.qty}` : `${row.qty} ${row.unit || ''}`.trim()
+}
+const tripUnitPriceLabel = (row: TripRowLike) => {
+  if (!tripRowsInTons.value) return formatMoney(row.unitPrice)
+  const tons = tripTons(row)
+  return tons === null ? '-' : formatMoney(row.amount / tons)
+}
+
 interface ReceiptSourceRow {
   number: string
   date: Date
@@ -909,11 +942,10 @@ const docNote = computed(() => {
   return ''
 })
 
-/** ใบเสร็จรับเงินแสดงเป็น "296,473.70 บาท" (ไม่มี ฿ นำหน้า) ตามที่ผู้ใช้ขอ — เอกสารอื่นยังใช้สัญลักษณ์สกุลเงินจากตั้งค่าเหมือนเดิม */
-const formatBaht = (value: number) => {
-  const num = (value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return docMode.value === 'receipt' ? `${num} บาท` : `${documentSettingsStore.settings.currency.symbol}${num}`
-}
+/** ตัวเลขเงินในตาราง — ไม่มี ฿/บาท ในช่องตัวเลข */
+const formatMoney = (value: number) => (value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** ตัวเลขเงินทั้งเอกสาร (ตาราง + ยอดรวม) เป็นตัวเลขเปล่า ไม่มี ฿ นำหน้า/บาท ต่อท้าย ตามที่ผู้ใช้ขอ */
+const formatBaht = formatMoney
 const formatDate = (date?: Date) => (date ? new Date(date).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }) : '-')
 /** วันที่ส่งในตารางรายเที่ยว ใช้รูปแบบย่อ วว/ดด/ปป (พ.ศ. 2 หลัก) เช่น "14/08/69" ตาม Requirement ล่าสุด — คนละรูปแบบ
  *  กับ formatDate (เต็ม) ที่ใช้กับวันที่หัวเอกสาร/ครบกำหนด ซึ่งยังคงรูปแบบเดิมไว้ */
