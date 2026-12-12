@@ -62,7 +62,7 @@
                 <div class="text-xs font-bold text-primary mb-0.5">{{ docMode === 'billing' ? 'เรียกเก็บเงิน' : 'ลูกค้า' }}</div>
                 <div class="font-bold text-sm">{{ activeDoc?.customer }}</div>
                 <div class="text-xs leading-relaxed text-gray-700">{{ customer.address }}{{ customer.zipCode ? ' ' + customer.zipCode : '' }}</div>
-                <div class="text-xs text-gray-700">เลขประจำตัวผู้เสียภาษี {{ customer.taxId || '-' }}</div>
+                <div class="text-xs text-gray-700">เลขประจำตัวผู้เสียภาษีอากร {{ customer.taxId || '-' }}</div>
               </div>
             </div>
 
@@ -333,15 +333,20 @@
                 {{ opt.label }}
               </label>
             </div>
-            <div class="flex items-center flex-wrap gap-2">
-              <span>ธนาคาร</span>
-              <span v-if="receiptPaymentBankName" class="font-semibold">{{ receiptPaymentBankName }}</span>
-              <span v-else class="flex-1 border-b border-gray-400 h-4 min-w-[70px]"></span>
-              <span>เลขที่</span>
-              <span v-if="receiptPaymentReference" class="font-semibold">{{ receiptPaymentReference }}</span>
-              <span v-else class="flex-1 border-b border-gray-400 h-4 min-w-[70px]"></span>
-              <span>วันที่</span>
-              <span class="font-semibold">{{ formatDate(receiptPaidDate) }}</span>
+            <!-- ธนาคาร / เลขที่ / วันที่ แบ่ง 3 ช่องกว้างเท่ากัน (เดิมช่องยาวไม่เท่ากันและวันที่ไม่มีเส้นให้เขียน) -->
+            <div class="grid grid-cols-3 gap-4">
+              <div class="flex items-end gap-2 min-w-0">
+                <span class="shrink-0">ธนาคาร</span>
+                <span class="flex-1 min-w-0 border-b border-gray-400 min-h-[1rem] font-semibold truncate">{{ receiptPaymentBankName }}</span>
+              </div>
+              <div class="flex items-end gap-2 min-w-0">
+                <span class="shrink-0">เลขที่</span>
+                <span class="flex-1 min-w-0 border-b border-gray-400 min-h-[1rem] font-semibold truncate">{{ receiptPaymentReference }}</span>
+              </div>
+              <div class="flex items-end gap-2 min-w-0">
+                <span class="shrink-0">วันที่</span>
+                <span class="flex-1 min-w-0 border-b border-gray-400 min-h-[1rem] font-semibold truncate">{{ receiptPaidDate ? formatDate(receiptPaidDate) : '' }}</span>
+              </div>
             </div>
             <div class="flex items-center flex-wrap gap-x-4 gap-y-1">
               <!-- ผู้ใช้ขอเอาบรรทัด "จำนวนเงิน" กับ "ยอดที่รับจริง" ออก (ซ้ำกับยอดรวมด้านบน) — เหลือหัก ณ ที่จ่ายเฉพาะกรณีมีหัก -->
